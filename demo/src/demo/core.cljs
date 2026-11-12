@@ -9,7 +9,8 @@
 (def repo-url "https://github.com/jramosg/jon-nested-menu")
 (def clojars-url
   "https://clojars.org/io.github.jramosg/reagent-mui-nested-menu")
-(def npm-url "https://www.npmjs.com/package/reagent-mui-nested-menu")
+(def npm-url
+  "https://www.npmjs.com/package/@jramosg/reagent-mui-nested-menu")
 (def coffee-url "https://www.buymeacoffee.com/jramosg")
 
 ;; ---------------------------------------------------------------------------
@@ -358,7 +359,7 @@
           [:code [:span {:class "tok"} "clojars"]
            " io.github.jramosg/reagent-mui-nested-menu"]
           [:code [:span {:class "tok"} "npm i"]
-           " reagent-mui-nested-menu"]]]
+           " @jramosg/reagent-mui-nested-menu"]]]
 
         [:section
          [:h2 {:class "section-title"} "Showcase"]

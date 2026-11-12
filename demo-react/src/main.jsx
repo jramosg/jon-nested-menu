@@ -7,7 +7,8 @@ import './styles.css';
 const REPO_URL = 'https://github.com/jramosg/jon-nested-menu';
 const CLOJARS_URL =
   'https://clojars.org/io.github.jramosg/reagent-mui-nested-menu';
-const NPM_URL = 'https://www.npmjs.com/package/reagent-mui-nested-menu';
+const NPM_URL =
+  'https://www.npmjs.com/package/@jramosg/reagent-mui-nested-menu';
 const COFFEE_URL = 'https://www.buymeacoffee.com/jramosg';
 
 // ---------------------------------------------------------------------------
@@ -394,7 +395,7 @@ function App() {
           </div>
           <div className="install">
             <code>
-              <span className="tok">npm i</span> reagent-mui-nested-menu
+              <span className="tok">npm i</span> @jramosg/reagent-mui-nested-menu
             </code>
             <code>
               <span className="tok">clojars</span> io.github.jramosg/reagent-mui-nested-menu
