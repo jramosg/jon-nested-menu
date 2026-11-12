@@ -12,37 +12,46 @@ const NPM_URL =
 const COFFEE_URL = 'https://www.buymeacoffee.com/jramosg';
 
 // ---------------------------------------------------------------------------
-// Theme (GitHub palette, light + dark) to match jonramos.dev
+// Theme: the jonramos.dev "Kontxa" palette, light by default
 // ---------------------------------------------------------------------------
 
 const initialTheme = () =>
   localStorage.getItem('jnm-theme') ??
-  (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
 const toggled = (t) => (t === 'dark' ? 'light' : 'dark');
 
-const muiTheme = (mode) =>
+const palette = (mode) =>
+  mode === 'dark'
+    ? {
+        mode: 'dark',
+        primary: { main: '#e9c46a', contrastText: '#10212e' },
+        error: { main: '#ff8a80' },
+        background: { default: '#0b1721', paper: '#112230' },
+        text: { primary: '#e9eef1', secondary: '#b5c2cc' },
+        divider: 'rgba(233,238,241,0.13)',
+      }
+    : {
+        mode: 'light',
+        primary: { main: '#163b57', contrastText: '#f3f5f4' },
+        error: { main: '#b42318' },
+        background: { default: '#eff1ef', paper: '#f8f9f8' },
+        text: { primary: '#10212e', secondary: '#3b4a56' },
+        divider: 'rgba(16,33,46,0.14)',
+      };
+
+// With onWall, buttons are painted sand so they show on the blue hero;
+// menus keep the page's paper colours.
+const muiTheme = (mode, onWall = false) =>
   createTheme({
-    palette:
-      mode === 'dark'
-        ? {
-            mode: 'dark',
-            primary: { main: '#5cb6b8', contrastText: '#06181a' },
-            background: { default: '#0a1020', paper: '#0e1626' },
-            text: { primary: '#f1f7fb', secondary: '#a3b0c4' },
-            divider: 'rgba(214,233,240,0.1)',
-          }
-        : {
-            mode: 'light',
-            primary: { main: '#267879', contrastText: '#f1f8fb' },
-            background: { default: '#e8f2f7', paper: '#ffffff' },
-            text: { primary: '#0e1626', secondary: '#525d85' },
-            divider: 'rgba(14,22,38,0.1)',
-          },
-    shape: { borderRadius: 8 },
+    palette: {
+      ...palette(mode),
+      ...(onWall && { primary: { main: '#e9c46a', contrastText: '#10212e' } }),
+    },
+    shape: { borderRadius: 2 },
     typography: {
-      fontFamily: "'JetBrains Mono', ui-monospace, monospace",
-      button: { textTransform: 'none', fontWeight: 600, letterSpacing: '-0.01em' },
+      fontFamily: "'Archivo', 'Helvetica Neue', Arial, sans-serif",
+      button: { textTransform: 'none', fontWeight: 650 },
     },
   });
 
@@ -80,7 +89,6 @@ const ICON_PATHS = {
   package: <><line x1="16.5" y1="9.4" x2="7.5" y2="4.21" /><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><polyline points="3.27,6.96 12,12.01 20.73,6.96" /><line x1="12" y1="22.08" x2="12" y2="12" /></>,
   sun: <><circle cx="12" cy="12" r="5" /><line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" /><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" /><line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" /><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" /></>,
   moon: <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />,
-  coffee: <><path d="M18 8h1a4 4 0 0 1 0 8h-1" /><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" /><line x1="6" y1="1" x2="6" y2="4" /><line x1="10" y1="1" x2="10" y2="4" /><line x1="14" y1="1" x2="14" y2="4" /></>,
 };
 
 const Icon = ({ name, size = 18, color = 'currentColor', mr = true }) => (
@@ -189,7 +197,7 @@ const accountItems = [
       },
     ],
   },
-  { label: 'Sign out', leftIcon: <Icon name="logout" />, sx: { color: '#f08562' } },
+  { label: 'Sign out', leftIcon: <Icon name="logout" />, sx: { color: 'error.main' } },
 ];
 
 const deepItems = [
@@ -228,7 +236,7 @@ const deepItems = [
 const renderLabelItems = [
   {
     leftIcon: <Icon name="rocket" />,
-    renderLabel: twoLine('Pro plan', 'Everything in Team, plus SSO', 'popular', '#5cb6b8'),
+    renderLabel: twoLine('Pro plan', 'Everything in Team, plus SSO', 'popular', '#e9c46a'),
   },
   { leftIcon: <Icon name="zap" />, renderLabel: twoLine('Team plan', 'Up to 20 collaborators') },
   { leftIcon: <Icon name="user" />, renderLabel: twoLine('Free', 'For personal projects') },
@@ -246,7 +254,7 @@ const contextItems = [
       { label: 'Duplicate', leftIcon: <Icon name="copy" /> },
     ],
   },
-  { label: 'Delete', leftIcon: <Icon name="trash" />, sx: { color: '#f08562' }, rightIcon: <Kbd>⌫</Kbd> },
+  { label: 'Delete', leftIcon: <Icon name="trash" />, sx: { color: 'error.main' }, rightIcon: <Kbd>⌫</Kbd> },
 ];
 
 const PRIORITY = {
@@ -265,7 +273,7 @@ const buttonProps = (label, iconName, variant) => ({
   variant,
   disableElevation: true,
   startIcon: <Icon name={iconName} size={17} />,
-  sx: { borderRadius: '8px', px: '16px', py: '8px' },
+  sx: { borderRadius: '2px', px: '16px', py: '8px' },
 });
 
 const Card = ({ title, blurb, snippet, children }) => (
@@ -294,36 +302,14 @@ const TopBar = ({ theme, onToggle }) => {
   const dark = theme === 'dark';
   return (
     <div className="topbar">
-      <span className="brand">
-        <svg
-          className="brand-mark"
-          viewBox="0 0 78 24"
-          role="img"
-          aria-label="Jon Ramos"
-          fill="none"
-        >
-          <text
-            x="39"
-            y="18"
-            textAnchor="middle"
-            fontFamily="var(--font-mono)"
-            fontWeight="700"
-            fontSize="15"
-          >
-            <tspan fill="currentColor">{'{'}</tspan>
-            <tspan fill="#5cb6b8">:J</tspan>
-            <tspan> </tspan>
-            <tspan fill="#f4bdce">"R"</tspan>
-            <tspan fill="currentColor">{'}'}</tspan>
-          </text>
-        </svg>
+      <a className="brand" href="https://jonramos.dev/" aria-label="Jon Ramos, jonramos.dev">
+        <img className="brand-mark" src="./favicon.svg" alt="" width="32" height="32" />
         reagent-mui-nested-menu
-      </span>
+      </a>
       <div className="topbar-links">
         <TopLink href={REPO_URL} label="GitHub" icon="github" />
         <TopLink href={CLOJARS_URL} label="Clojars" icon="package" />
         <TopLink href={NPM_URL} label="npm" icon="package" />
-        <TopLink href={COFFEE_URL} label="Coffee" icon="coffee" />
         <button className="theme-toggle" type="button" aria-label="Toggle theme" onClick={onToggle}>
           <Icon name={dark ? 'sun' : 'moon'} size={17} mr={false} />
         </button>
@@ -343,10 +329,11 @@ function App() {
   }, [theme]);
 
   const theme021 = useMemo(() => muiTheme(theme), [theme]);
+  const wallTheme = useMemo(() => muiTheme(theme, true), [theme]);
 
   const log = (label) =>
     setEvents((prev) =>
-      [...prev, `${new Date().toLocaleTimeString()}  ·  ${label || 'item'}`].slice(-14),
+      [...prev, `${new Date().toLocaleTimeString()}  ${label || 'item'}`].slice(-14),
     );
 
   const track = (items) =>
@@ -372,27 +359,28 @@ function App() {
   return (
     <ThemeProvider theme={theme021}>
       <TopBar theme={theme} onToggle={() => setTheme(toggled)} />
-      <div className="shell">
-        <header className="hero">
-          <span className="eyebrow">React · MUI · ClojureScript</span>
+      <header className="hero">
+        <div className="shell">
           <h1>
             Nested menus,
             <br />
-            <span className="accent">from data.</span>
+            from data.
           </h1>
           <p className="lead">
             A nested MUI menu library for React and Reagent. Describe the menu
             as plain data and render it as a dropdown or a right-click context
             menu, with icons and keyboard navigation.
           </p>
-          <div className="hero-actions">
-            <NestedMenu buttonProps={buttonProps('File', 'file', 'contained')} items={track(fileItems)} />
-            <NestedMenu
-              buttonProps={buttonProps('Account', 'user', 'outlined')}
-              direction="left"
-              items={track(accountItems)}
-            />
-          </div>
+          <ThemeProvider theme={wallTheme}>
+            <div className="hero-actions">
+              <NestedMenu buttonProps={buttonProps('File', 'file', 'contained')} items={track(fileItems)} />
+              <NestedMenu
+                buttonProps={buttonProps('Account', 'user', 'outlined')}
+                direction="left"
+                items={track(accountItems)}
+              />
+            </div>
+          </ThemeProvider>
           <div className="install">
             <code>
               <span className="tok">npm i</span> @jramosg/reagent-mui-nested-menu
@@ -401,7 +389,10 @@ function App() {
               <span className="tok">clojars</span> io.github.jramosg/reagent-mui-nested-menu
             </code>
           </div>
-        </header>
+        </div>
+      </header>
+
+      <div className="shell">
 
         <section>
           <h2 className="section-title">Showcase</h2>
@@ -486,10 +477,7 @@ function App() {
               </p>
             </div>
             <ContextMenu items={track(contextItems)}>
-              <div className="context-target">
-                <div className="context-glow" />
-                <span>right-click anywhere in this canvas</span>
-              </div>
+              <div className="context-target">Right-click anywhere here</div>
             </ContextMenu>
           </article>
 
@@ -518,24 +506,21 @@ function App() {
 
       <footer className="footer">
         <span>reagent-mui-nested-menu</span>
-        <span className="sep">·</span>
         <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
           GitHub
         </a>
-        <span className="sep">·</span>
         <a href={CLOJARS_URL} target="_blank" rel="noopener noreferrer">
           Clojars
         </a>
-        <span className="sep">·</span>
         <a href={NPM_URL} target="_blank" rel="noopener noreferrer">
           npm
         </a>
-        <span className="sep">·</span>
         <a href={COFFEE_URL} target="_blank" rel="noopener noreferrer">
           Buy me a coffee
         </a>
-        <span className="sep">·</span>
-        <span>built with React + MUI</span>
+        <a className="by" href="https://jonramos.dev/">
+          Jon Ramos
+        </a>
       </footer>
     </ThemeProvider>
   );
