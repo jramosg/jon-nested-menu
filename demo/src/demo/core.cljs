@@ -156,7 +156,7 @@
   [:span {:style {:font-family "var(--font-mono)"
                   :font-size "0.7rem"
                   :padding "2px 6px"
-                  :border-radius "6px"
+                  :border-radius "2px"
                   :margin-left "16px"
                   :color "var(--color-text-subtle)"
                   :border "1px solid var(--color-border)"
@@ -271,7 +271,7 @@
    :variant variant
    :disable-elevation true
    :start-icon (r/as-element (icon icon-key {:size 17}))
-   :sx {:border-radius "8px" :px "16px" :py "8px"}})
+   :sx {:border-radius "2px" :px "16px" :py "8px"}})
 
 (defn- card [{:keys [title blurb snippet]} & body]
   (into [:article {:class "card"}

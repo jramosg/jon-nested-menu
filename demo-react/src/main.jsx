@@ -114,7 +114,7 @@ const Kbd = ({ children }) => (
       fontFamily: 'var(--font-mono)',
       fontSize: '0.7rem',
       padding: '2px 6px',
-      borderRadius: 6,
+      borderRadius: 2,
       marginLeft: 16,
       color: 'var(--color-text-subtle)',
       border: '1px solid var(--color-border)',
