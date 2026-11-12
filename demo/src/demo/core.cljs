@@ -14,16 +14,16 @@
 (def coffee-url "https://www.buymeacoffee.com/jramosg")
 
 ;; ---------------------------------------------------------------------------
-;; Theme (GitHub palette, light + dark) to match jonramos.dev
+;; Theme: the jonramos.dev "Kontxa" palette, light by default
 ;; ---------------------------------------------------------------------------
 
 (defn- initial-theme []
   (or (.getItem js/localStorage "jnm-theme")
       (if (.. js/window
-              (matchMedia "(prefers-color-scheme: light)")
+              (matchMedia "(prefers-color-scheme: dark)")
               -matches)
-        "light"
-        "dark")))
+        "dark"
+        "light")))
 
 (defonce theme* (r/atom (initial-theme)))
 
@@ -31,25 +31,35 @@
   (.setItem js/localStorage "jnm-theme" t)
   (.setAttribute (.-documentElement js/document) "data-theme" t))
 
-(defn- mui-theme [mode]
-  (styles-js/createTheme
-   (clj->js
-    {:palette
-     (if (= mode "dark")
-       {:mode "dark"
-        :primary {:main "#5cb6b8" :contrastText "#06181a"}
-        :background {:default "#0a1020" :paper "#0e1626"}
-        :text {:primary "#f1f7fb" :secondary "#a3b0c4"}
-        :divider "rgba(214,233,240,0.1)"}
-       {:mode "light"
-        :primary {:main "#267879" :contrastText "#f1f8fb"}
-        :background {:default "#e8f2f7" :paper "#ffffff"}
-        :text {:primary "#0e1626" :secondary "#525d85"}
-        :divider "rgba(14,22,38,0.1)"})
-     :shape {:borderRadius 8}
-     :typography
-     {:fontFamily "'JetBrains Mono', ui-monospace, monospace"
-      :button {:textTransform "none" :fontWeight 600 :letterSpacing "-0.01em"}}})))
+(defn- palette [mode]
+  (if (= mode "dark")
+    {:mode "dark"
+     :primary {:main "#e9c46a" :contrastText "#10212e"}
+     :error {:main "#ff8a80"}
+     :background {:default "#0b1721" :paper "#112230"}
+     :text {:primary "#e9eef1" :secondary "#b5c2cc"}
+     :divider "rgba(233,238,241,0.13)"}
+    {:mode "light"
+     :primary {:main "#163b57" :contrastText "#f3f5f4"}
+     :error {:main "#b42318"}
+     :background {:default "#eff1ef" :paper "#f8f9f8"}
+     :text {:primary "#10212e" :secondary "#3b4a56"}
+     :divider "rgba(16,33,46,0.14)"}))
+
+(defn- mui-theme
+  "MUI theme for `mode`. With `on-wall?`, buttons are painted sand so
+  they show on the blue hero; menus keep the page's paper colours."
+  ([mode] (mui-theme mode false))
+  ([mode on-wall?]
+   (styles-js/createTheme
+    (clj->js
+     {:palette (cond-> (palette mode)
+                 on-wall? (assoc :primary {:main "#e9c46a"
+                                           :contrastText "#10212e"}))
+      :shape {:borderRadius 2}
+      :typography
+      {:fontFamily "'Archivo', 'Helvetica Neue', Arial, sans-serif"
+       :button {:textTransform "none" :fontWeight 650}}}))))
 
 ;; ---------------------------------------------------------------------------
 ;; Custom inline SVG icons (Feather-style, inherit currentColor)
@@ -130,12 +140,7 @@
                [:line {:x1 21 :y1 12 :x2 23 :y2 12}]
                [:line {:x1 4.22 :y1 19.78 :x2 5.64 :y2 18.36}]
                [:line {:x1 18.36 :y1 5.64 :x2 19.78 :y2 4.22}]]
-   :moon      [[:path {:d "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"}]]
-   :coffee    [[:path {:d "M18 8h1a4 4 0 0 1 0 8h-1"}]
-               [:path {:d "M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"}]
-               [:line {:x1 6 :y1 1 :x2 6 :y2 4}]
-               [:line {:x1 10 :y1 1 :x2 10 :y2 4}]
-               [:line {:x1 14 :y1 1 :x2 14 :y2 4}]]})
+   :moon      [[:path {:d "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"}]]})
 
 (defn icon
   ([k] (icon k nil))
@@ -209,7 +214,7 @@
                      {:label "Payment methods" :left-icon (icon :card)
                       :callback (cb "payment")}]}]}
    {:label "Sign out" :left-icon (icon :logout)
-    :sx {:color "#f08562"} :callback (cb "sign-out")}])
+    :sx {:color "error.main"} :callback (cb "sign-out")}])
 
 (def deep-items
   [{:label "Organization" :left-icon (icon :globe)
@@ -228,7 +233,7 @@
 (def render-label-items
   [{:left-icon (icon :rocket)
     :render-label (two-line "Pro plan" "Everything in Team, plus SSO"
-                            "popular" "#5cb6b8")
+                            "popular" "#e9c46a")
     :callback (cb "pro")}
    {:left-icon (icon :zap)
     :render-label (two-line "Team plan" "Up to 20 collaborators" nil nil)
@@ -248,7 +253,7 @@
     :items [{:label "Rename" :left-icon (icon :edit) :callback (cb "rename")}
             {:label "Duplicate" :left-icon (icon :copy)
              :callback (cb "duplicate")}]}
-   {:label "Delete" :left-icon (icon :trash) :sx {:color "#f08562"}
+   {:label "Delete" :left-icon (icon :trash) :sx {:color "error.main"}
     :right-icon (kbd "⌫") :callback (cb "ctx-delete")}])
 
 (def priority-meta
@@ -285,23 +290,15 @@
 (defn- topbar []
   (let [dark? (= @theme* "dark")]
     [:div {:class "topbar"}
-     [:span {:class "brand"}
-      [:svg {:class "brand-mark" :viewBox "0 0 78 24"
-             :role "img" :aria-label "Jon Ramos" :fill "none"}
-       [:text {:x 39 :y 18 :text-anchor "middle"
-               :font-family "var(--font-mono)" :font-weight 700
-               :font-size 15}
-        [:tspan {:fill "currentColor"} "{"]
-        [:tspan {:fill "#5cb6b8"} ":J"]
-        [:tspan " "]
-        [:tspan {:fill "#f4bdce"} "\"R\""]
-        [:tspan {:fill "currentColor"} "}"]]]
-      " reagent-mui-nested-menu"]
+     [:a {:class "brand" :href "https://jonramos.dev/"
+          :aria-label "Jon Ramos, jonramos.dev"}
+      [:img {:class "brand-mark" :src "favicon.svg" :alt ""
+             :width 32 :height 32}]
+      "reagent-mui-nested-menu"]
      [:div {:class "topbar-links"}
       [top-link repo-url "GitHub" :github]
       [top-link clojars-url "Clojars" :package]
       [top-link npm-url "npm" :package]
-      [top-link coffee-url "Coffee" :coffee]
       [:button {:class "theme-toggle"
                 :type "button"
                 :aria-label "Toggle theme"
@@ -321,7 +318,7 @@
                              (fn [e it]
                                (swap! events*
                                       #(->> (str (.toLocaleTimeString (js/Date.))
-                                                 "  ·  " (or label "item"))
+                                                 "  " (or label "item"))
                                             (conj %)
                                             (take-last 14)
                                             vec))
@@ -339,28 +336,29 @@
                   :callback (fn [_ _] (reset! priority* k))})))]
       [:<>
        [topbar]
-       [:div {:class "shell"}
-        [:header {:class "hero"}
-         [:span {:class "eyebrow"} "ClojureScript · Reagent · MUI"]
-         [:h1 "Nested menus," [:br] [:span {:class "accent"} "from data."]]
+       [:header {:class "hero"}
+        [:div {:class "shell"}
+         [:h1 "Nested menus," [:br] "from data."]
          [:p {:class "lead"}
           "A nested MUI menu library for Reagent and React. Describe the menu "
           "as plain ClojureScript data and render it as a dropdown or a "
           "right-click context menu, with icons and keyboard navigation."]
-         [:div {:class "hero-actions"}
-          [nm/nested-menu
-           {:button-props (button-props "File" :file "contained")
-            :items (track file-items)}]
-          [nm/nested-menu
-           {:button-props (button-props "Account" :user "outlined")
-            :direction :left
-            :items (track account-items)}]]
+         [:> (.-ThemeProvider styles-js) {:theme (mui-theme @theme* true)}
+          [:div {:class "hero-actions"}
+           [nm/nested-menu
+            {:button-props (button-props "File" :file "contained")
+             :items (track file-items)}]
+           [nm/nested-menu
+            {:button-props (button-props "Account" :user "outlined")
+             :direction :left
+             :items (track account-items)}]]]
          [:div {:class "install"}
           [:code [:span {:class "tok"} "clojars"]
            " io.github.jramosg/reagent-mui-nested-menu"]
           [:code [:span {:class "tok"} "npm i"]
-           " @jramosg/reagent-mui-nested-menu"]]]
+           " @jramosg/reagent-mui-nested-menu"]]]]
 
+       [:div {:class "shell"}
         [:section
          [:h2 {:class "section-title"} "Showcase"]
          [:div {:class "grid"}
@@ -430,8 +428,7 @@
             "Per-item :sx paints the Delete row red."]]
           [nm/context-menu {:items (track context-items)}
            [:div {:class "context-target"}
-            [:div {:class "context-glow"}]
-            [:span "right-click anywhere in this canvas"]]]]
+            "Right-click anywhere here"]]]
 
          [:article {:class "card"}
           [:div {:class "card-head log-head"}
@@ -448,17 +445,12 @@
 
        [:footer {:class "footer"}
         [:span "reagent-mui-nested-menu"]
-        [:span {:class "sep"} "·"]
         [:a {:href repo-url :target "_blank" :rel "noopener"} "GitHub"]
-        [:span {:class "sep"} "·"]
         [:a {:href clojars-url :target "_blank" :rel "noopener"} "Clojars"]
-        [:span {:class "sep"} "·"]
         [:a {:href npm-url :target "_blank" :rel "noopener"} "npm"]
-        [:span {:class "sep"} "·"]
         [:a {:href coffee-url :target "_blank" :rel "noopener"}
          "Buy me a coffee"]
-        [:span {:class "sep"} "·"]
-        [:span "built with Reagent + MUI"]]])))
+        [:a {:class "by" :href "https://jonramos.dev/"} "Jon Ramos"]]])))
 
 (defn- app []
   [:> (.-ThemeProvider styles-js) {:theme (mui-theme @theme*)}
