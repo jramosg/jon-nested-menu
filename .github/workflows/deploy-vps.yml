@@ -1,16 +1,53 @@
 name: Deploy Demos to VPS
 
+# Tests and the two demo builds are independent, so they run as parallel
+# jobs; the deploy waits for all three and only ships what they produced.
 on:
   push:
     branches: [master]
   workflow_dispatch:
 
-jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
+permissions:
+  contents: read
 
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Cache Clojure deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gitlibs
+            ~/.deps.clj
+          key: clj-${{ hashFiles('deps.edn', 'demo/deps.edn') }}
+          restore-keys: clj-
+
+      - name: Install root deps
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+  build-cljs-demo:
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,6 +66,58 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             demo/package-lock.json
+
+      - name: Install Clojure
+        uses: DeLaGuardo/setup-clojure@13.4
+        with:
+          cli: latest
+
+      - name: Cache Clojure deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gitlibs
+            ~/.deps.clj
+          key: clj-${{ hashFiles('deps.edn', 'demo/deps.edn') }}
+          restore-keys: clj-
+
+      - name: Install root deps
+        run: npm ci
+
+      - name: Build CLJS demo
+        working-directory: demo
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload CLJS demo
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-cljs
+          path: demo/dist
+          retention-days: 1
+          if-no-files-found: error
+
+  build-react-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
             demo-react/package-lock.json
 
       - name: Install Clojure
@@ -49,31 +138,41 @@ jobs:
       - name: Install root deps
         run: npm ci
 
-      - name: Run tests
-        run: npm test
-
-      - name: Build npm library dist
-        run: npm run release:library
-
-      - name: Build CLJS demo
-        working-directory: demo
-        run: |
-          npm ci
-          npm run build
-
+      # `prebuild` in demo-react runs `npm run release:library` (the demo
+      # imports the library through file:..), so the library is built here
+      # exactly once and no separate step is needed.
       - name: Build React demo
         working-directory: demo-react
         run: |
           npm ci
           npm run build
 
+      - name: Upload React demo
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-react
+          path: demo-react/dist
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [test, build-cljs-demo, build-react-demo]
+    steps:
+      - name: Download CLJS demo
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: demo-cljs
+          path: deploy-bundle/cljs
+
+      - name: Download React demo
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: demo-react
+          path: deploy-bundle/react
+
       - name: Package demo artifacts
-        run: |
-          rm -rf deploy-bundle
-          mkdir -p deploy-bundle/cljs deploy-bundle/react
-          cp -R demo/dist/. deploy-bundle/cljs/
-          cp -R demo-react/dist/. deploy-bundle/react/
-          tar -czf jon-nested-menu-demos.tar.gz -C deploy-bundle .
+        run: tar -czf jon-nested-menu-demos.tar.gz -C deploy-bundle .
 
       - name: Deploy through the restricted CI gate
         # The key can only run `deploy jon-nested-menu` on the server, which
